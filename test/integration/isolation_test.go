@@ -220,7 +220,10 @@ func TestRarelyNeededSystemCallsFailWithEPERM(t *testing.T) {
 		args []int64
 	}{
 		{"fanotify_init", 300, []int64{0x200, 0}}, // FAN_REPORT_FID, unprivileged since Linux 5.13
-		{"modify_ldt", 154, []int64{0, 0, 0}},     // read no bytes of the LDT
+		{"inotify_init", 253, nil},
+		{"inotify_init1", 294, []int64{0}},
+		{"inotify_add_watch", 254, []int64{-1, 0, 0}}, // an empty mask: EINVAL
+		{"modify_ldt", 154, []int64{0, 0, 0}},         // read no bytes of the LDT
 		{"vmsplice", 278, []int64{-1, 0, 0, 0}},
 		{"name_to_handle_at", 303, []int64{-1, 0, 0, 0, 0}},
 		{"mbind", 237, nil},
