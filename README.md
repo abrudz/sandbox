@@ -2,18 +2,18 @@
 
 A web service that runs short Dyalog APL programs, with Try It Online's interface for APL. Every run is jailed by nsjail: it has no network, nothing it writes survives it, and its time, CPU, memory, disk and processes are limited. The public instance is to be served at https://dyalog.run.
 
-The whole service is one container image, `ghcr.io/abrudz/sandbox`, built on Dyalog's official `docker.io/dyalog/dyalog:latest`. It is rebuilt, tested and republished when Dyalog publishes a new image, and at least weekly for updates to its other packages.
+The whole service is one container image, `ghcr.io/dyalog/sandbox`, built on Dyalog's official `docker.io/dyalog/dyalog:latest`. It is rebuilt, tested and republished when Dyalog publishes a new image, and at least weekly for updates to its other packages.
 
 ## Running it locally
 
 You need Docker with cgroup v2: Docker Desktop on Windows (with WSL 2) or macOS, or Docker Engine on Linux.
 
 ```
-curl -LO https://raw.githubusercontent.com/abrudz/sandbox/main/deploy/seccomp.json
+curl -LO https://raw.githubusercontent.com/dyalog/sandbox/main/deploy/seccomp.json
 docker run --rm --cap-drop ALL --cap-add SYS_ADMIN --cap-add SETUID --cap-add SETGID \
   --security-opt apparmor=unconfined --security-opt systempaths=unconfined \
   --security-opt seccomp=seccomp.json --cgroupns private \
-  --read-only --tmpfs /tmp:size=16m -p 127.0.0.1:8000:8080 ghcr.io/abrudz/sandbox
+  --read-only --tmpfs /tmp:size=16m -p 127.0.0.1:8000:8080 ghcr.io/dyalog/sandbox
 ```
 
 Then open http://localhost:8000, type a program such as `⎕←2+2`, and press Ctrl-Enter to run it. Permalinks have TIO's format, so a tio.run link for APL (Dyalog Unicode) opens here with `https://tio.run/` replaced by `http://localhost:8000/`.
@@ -34,7 +34,7 @@ nsjail builds a jail for every run. `--cap-drop ALL` drops every capability, and
 
 The container holds no other capability, and keeps Docker's device filter and seccomp profile. Root in it still holds `CAP_SYS_ADMIN`, so run only images you trust. Do not use `--privileged` in place of these options: besides every capability and the host's devices, it gives the container no seccomp profile, and the jail's own filter does not check x32 system calls, which the profile refuses.
 
-To update, `docker pull ghcr.io/abrudz/sandbox`. Each image is also tagged with its Dyalog version, such as `ghcr.io/abrudz/sandbox:21.0.55109.0`.
+To update, `docker pull ghcr.io/dyalog/sandbox`. Each image is also tagged with its Dyalog version, such as `ghcr.io/dyalog/sandbox:21.0.55109.0`.
 
 To check a running instance from a shell with `curl` and `jq`:
 
@@ -77,7 +77,7 @@ The plan, [docs/plans/dyalog-runner.md](docs/plans/dyalog-runner.md), describes 
 The public instance runs on a dedicated Ubuntu 24.04 VM whose only secret is Caddy's TLS key. Caddy serves the site over TLS and passes requests to the sandbox container through a Unix socket in a volume the two share. The sandbox container has no network but loopback, so it can reach neither the internet nor the VM, and it runs with the four options described under Running it locally. Caddy refuses a request body larger than runner-api accepts. The container's memory limit is the VM's memory less 512 MiB, with no swap; it runs one run per CPU, or fewer so that every run fits within that limit, and has a process limit to match. Before provisioning, point the domain's DNS records (A, and AAAA for IPv6) at the VM. Then, on the VM:
 
 ```
-git clone https://github.com/abrudz/sandbox
+git clone https://github.com/dyalog/sandbox
 cd sandbox
 sudo deploy/setup-host
 ```
@@ -92,7 +92,7 @@ sudo deploy/setup-host
 
 It reports each change it makes, and running it again reports `No changes`. Two environment variables change its settings:
 - `SITE_ADDRESS`, default `dyalog.run`: the domain Caddy serves.
-- `SANDBOX_IMAGE`, default `ghcr.io/abrudz/sandbox:latest`: the image to run.
+- `SANDBOX_IMAGE`, default `ghcr.io/dyalog/sandbox:latest`: the image to run.
 
 For example, `sudo SITE_ADDRESS=example.org deploy/setup-host`.
 
